@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { displayName, formatDate, requireAdmin } from "@/lib/admin";
 import { deletePhoto, updatePhoto } from "../../actions";
 import { ANGLE_LABELS, DeleteForm, Flash } from "../../shared";
+import UploadForm from "../../upload-form";
 
 export default async function PhotoPage({
   params,
@@ -11,7 +12,7 @@ export default async function PhotoPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string; saved?: string }>;
 }) {
-  const { supabase } = await requireAdmin();
+  const { supabase, user } = await requireAdmin();
   const { id } = await params;
   const { error, saved } = await searchParams;
   const photoId = Number(id);
@@ -80,6 +81,12 @@ export default async function PhotoPage({
                 {c.caption_text}
               </Link>
             ))}
+          </section>
+
+          <section className="card">
+            <h2>Replace the image</h2>
+            <p className="small muted">Uploads a new file for this photo. Its captions and votes stay.</p>
+            <UploadForm userId={user.id} photoId={photo.id} />
           </section>
 
           <DeleteForm

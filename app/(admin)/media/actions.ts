@@ -2,9 +2,29 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/admin";
 
 const ANGLES = ["photo", "name", "both", "chat"];
+const PUBLIC_PHOTO_PREFIX = "/storage/v1/object/public/photos/";
+
+// Removes the file behind a photo when it lives in our photos bucket. Best
+// effort: a missing file must never block deleting or replacing the photo row.
+async function removeStoredFile(supabase: SupabaseClient, imageUrl: string | null) {
+  if (!imageUrl) return;
+  const at = imageUrl.indexOf(PUBLIC_PHOTO_PREFIX);
+  if (at < 0) return;
+  try {
+    const path = decodeURIComponent(imageUrl.slice(at + PUBLIC_PHOTO_PREFIX.length).split("?")[0]);
+    await supabase.storage.from("photos").remove([path]);
+  } catch {
+    // ignore
+  }
+}
+
+function ownUploadPath(path: string, userId: string) {
+  return typeof path === "string" && path.startsWith(`${userId}/`) && !path.includes("..");
+}
 
 function text(form: FormData, key: string, max: number) {
   const value = String(form.get(key) ?? "").trim();
@@ -130,10 +150,53 @@ export async function deletePhoto(form: FormData) {
   const photoId = id(form, "id");
   if (!photoId) redirect("/media/photos");
 
+  const { data: photo } = await supabase.from("photos").select("image_url").eq("id", photoId).maybeSingle();
+
   // Captions, likes and votes cascade with the photo.
   const { error } = await supabase.from("photos").delete().eq("id", photoId);
   if (error) fail(`/media/photo/${photoId}`, error.message);
 
+  await removeStoredFile(supabase, photo?.image_url ?? null);
+
   revalidatePath("/media");
   redirect("/media/photos?deleted=1");
+}
+
+// Called from the browser after it has uploaded a file to the photos bucket.
+export async function createUploadedPhoto(path: string, altText: string) {
+  const { supabase, user } = await requireAdmin();
+  if (!ownUploadPath(path, user.id)) return { ok: false as const, error: "That upload isn't valid." };
+
+  const image_url = supabase.storage.from("photos").getPublicUrl(path).data.publicUrl;
+  const alt_text = String(altText ?? "").trim().slice(0, 200) || null;
+
+  const { data, error } = await supabase
+    .from("photos")
+    .insert({ image_url, alt_text, user_id: user.id })
+    .select("id")
+    .single();
+  if (error) return { ok: false as const, error: error.message };
+
+  revalidatePath("/media/photos");
+  return { ok: true as const, id: data.id as number };
+}
+
+export async function replacePhotoImage(photoId: number, path: string) {
+  const { supabase, user } = await requireAdmin();
+  if (!Number.isInteger(photoId)) return { ok: false as const, error: "Unknown photo." };
+  if (!ownUploadPath(path, user.id)) return { ok: false as const, error: "That upload isn't valid." };
+
+  const { data: old } = await supabase.from("photos").select("image_url").eq("id", photoId).maybeSingle();
+  if (!old) return { ok: false as const, error: "That photo no longer exists." };
+
+  const image_url = supabase.storage.from("photos").getPublicUrl(path).data.publicUrl;
+  const { data, error } = await supabase.from("photos").update({ image_url }).eq("id", photoId).select("id");
+  if (error) return { ok: false as const, error: error.message };
+  if (!data?.length) return { ok: false as const, error: "Nothing was updated." };
+
+  await removeStoredFile(supabase, old.image_url);
+
+  revalidatePath("/media/photos");
+  revalidatePath(`/media/photo/${photoId}`);
+  return { ok: true as const };
 }

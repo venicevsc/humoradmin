@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 
 // Every page and server action calls this. The proxy already blocks
 // non-admins, but server actions are reachable by direct POST, and RLS is
-// the last line behind both.
+// the last line behind both. Two tiers get in: regular admins (is_admin) and
+// the superadmin (is_superadmin, the only one who can grant or revoke admin).
 export const requireAdmin = cache(async () => {
   const supabase = await createClient();
   const {
@@ -16,14 +17,22 @@ export const requireAdmin = cache(async () => {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("is_superadmin")
+    .select("is_admin, is_superadmin")
     .eq("id", user.id)
     .maybeSingle();
 
-  if (!profile?.is_superadmin) redirect("/denied");
+  if (!profile?.is_admin && !profile?.is_superadmin) redirect("/denied");
 
-  return { supabase, user };
+  return { supabase, user, isSuperadmin: Boolean(profile.is_superadmin) };
 });
+
+export async function requireSuperadmin() {
+  const context = await requireAdmin();
+  if (!context.isSuperadmin) {
+    redirect("/users?error=" + encodeURIComponent("Only the superadmin can change who is an admin."));
+  }
+  return context;
+}
 
 // PostgREST caps responses at 1000 rows, so page through everything.
 export async function fetchAll<T>(

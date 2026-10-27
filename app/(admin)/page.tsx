@@ -19,7 +19,7 @@ export default async function StatsPage() {
   const { supabase } = await requireAdmin();
 
   const [profiles, photos, captions, generations, votes, likes] = await Promise.all([
-    fetchAll<Profile>(supabase, "profiles", "id, first_name, last_name, avatar_url, is_superadmin, created_at"),
+    fetchAll<Profile>(supabase, "profiles", "id, first_name, last_name, avatar_url, is_superadmin, is_admin, created_at"),
     fetchAll<Photo>(supabase, "photos", "id, image_url, alt_text, user_id, created_at"),
     fetchAll<Caption>(supabase, "captions", "id, photo_id, generation_id, caption_text, setup, angle, created_at"),
     fetchAll<Generation>(supabase, "generations", "id, user_id, kind, model, created_at"),

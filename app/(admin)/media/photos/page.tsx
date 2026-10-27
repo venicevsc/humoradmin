@@ -2,13 +2,14 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 import { createPhoto } from "../actions";
 import { Flash, MediaTabs } from "../shared";
+import UploadForm from "../upload-form";
 
 export default async function PhotosPage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string; deleted?: string }>;
 }) {
-  const { supabase } = await requireAdmin();
+  const { supabase, user } = await requireAdmin();
   const { error, deleted } = await searchParams;
   const { data: photos } = await supabase
     .from("photos")
@@ -26,6 +27,12 @@ export default async function PhotosPage({
       </div>
 
       <Flash error={error} deleted={deleted} />
+
+      <section className="card">
+        <h2>Upload a photo</h2>
+        <p className="small muted">JPEG, PNG or WebP. Large photos are shrunk before upload.</p>
+        <UploadForm userId={user.id} />
+      </section>
 
       <form action={createPhoto} className="card">
         <h2>Add a photo by URL</h2>

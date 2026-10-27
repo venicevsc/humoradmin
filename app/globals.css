@@ -572,6 +572,68 @@ textarea:focus {
   justify-content: flex-end;
 }
 
+/* ------------------------------------------------------- data screens -- */
+
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+}
+.check input {
+  margin-top: 4px;
+}
+
+.defs {
+  display: grid;
+  gap: 10px;
+}
+.defs dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.defs dd {
+  margin: 0;
+}
+
+.prewrap {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--neutral);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hub-card {
+  color: inherit;
+  text-decoration: none;
+}
+.hub-card:hover {
+  text-decoration: none;
+  border-color: var(--axis);
+  background: var(--raised);
+}
+
+.upload {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 @media (max-width: 640px) {
   .topbar {
     padding: 12px 16px;

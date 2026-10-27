@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/", label: "Stats" },
   { href: "/users", label: "Users" },
   { href: "/media", label: "Media" },
+  { href: "/data", label: "Data" },
   { href: "/votes", label: "Votes" },
 ];
 

@@ -1,8 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// The only routes reachable without being a superadmin. Everything else in
-// the admin area is behind Google login AND profiles.is_superadmin.
+// The only routes reachable without being an admin. Everything else in the
+// admin area is behind Google login AND profiles.is_admin or is_superadmin.
 const PUBLIC_PATHS = ["/login", "/auth/callback"];
 const SIGNED_IN_PATHS = ["/denied"];
 
@@ -58,11 +58,11 @@ export async function proxy(request: NextRequest) {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("is_superadmin")
+    .select("is_admin, is_superadmin")
     .eq("id", user.id)
     .maybeSingle();
 
-  if (!profile?.is_superadmin) {
+  if (!profile?.is_admin && !profile?.is_superadmin) {
     return NextResponse.redirect(new URL("/denied", request.url));
   }
 

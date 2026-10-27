@@ -29,8 +29,8 @@ export default async function LoginPage({
         <p className="eyebrow">Humor Admin</p>
         <h1>Staff only</h1>
         <p className="muted">
-          Sign in with Google. Only accounts marked as superadmin in the
-          database can open the admin area.
+          Sign in with Google. Only admins and the superadmin can open the
+          admin area.
         </p>
         {error && ERROR_MESSAGES[error] && (
           <p className="notice" role="alert">

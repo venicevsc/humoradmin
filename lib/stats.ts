@@ -4,6 +4,7 @@ export type Profile = {
   last_name: string | null;
   avatar_url: string | null;
   is_superadmin: boolean;
+  is_admin: boolean;
   created_at: string;
 };
 export type Photo = { id: number; image_url: string; alt_text: string | null; user_id: string | null; created_at: string };

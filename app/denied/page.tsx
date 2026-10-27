@@ -11,11 +11,11 @@ export default async function DeniedPage() {
     <main className="center">
       <div className="card narrow">
         <p className="eyebrow">403</p>
-        <h1>Not a superadmin</h1>
+        <h1>Not an admin</h1>
         <p className="muted">
           You&apos;re signed in as <strong>{user?.email}</strong>, but this
-          account doesn&apos;t have <code>profiles.is_superadmin</code> set.
-          Ask the project owner to grant it from the Supabase dashboard.
+          account doesn&apos;t have admin access. Ask the superadmin to make
+          you an admin from the Users page.
         </p>
         <SignOutButton className="button wide" />
       </div>
