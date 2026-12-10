@@ -1,6 +1,14 @@
 # Humor Admin
 
-Admin area for the Venice-Style Captions database (Next.js 16 + Supabase).
+**[Live app](https://humoradmin.vercel.app)** (admins only) · Next.js 16 · TypeScript · Supabase · Vercel
+
+A role-based admin panel for [Venice-Style Jokes](https://github.com/venicevsc/venice-style-jokes):
+manage users, AI-generated media, prompts and models, with access enforced all the way down to the
+database. See [Security](#security).
+
+This is part of **The Humor Project**, my semester-long project for a Design for Generative AI class,
+alongside [Tamagotchi Humor Study](https://github.com/venicevsc/tamagotchi-humor-study) and
+[Humor Chains](https://github.com/venicevsc/humorchains).
 
 ## What you can do here
 
