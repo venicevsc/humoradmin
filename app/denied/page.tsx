@@ -14,8 +14,8 @@ export default async function DeniedPage() {
         <h1>Superadmins only</h1>
         <p className="muted">
           You&apos;re signed in as <strong>{user?.email}</strong>, but this
-          account isn&apos;t a superadmin, so it can&apos;t open the admin area. The
-          project owner can grant that in the database.
+          account isn&apos;t a superadmin, so it can&apos;t open the admin area. A
+          superadmin can grant that from the Users page.
         </p>
         <SignOutButton className="button wide" />
       </div>

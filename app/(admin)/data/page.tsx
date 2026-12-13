@@ -7,7 +7,7 @@ const ELSEWHERE = [
     href: "/users",
     title: "Users",
     blurb: "Everyone with a profile, their activity, and who can open this panel.",
-    chips: ["Read"],
+    chips: ["Read", "Make admin or superadmin"],
   },
   {
     href: "/media",

@@ -93,8 +93,7 @@ end;
 $$;
 
 revoke all on function public.admin_set_admin(uuid, boolean) from public, anon;
--- Regular admins are retired (see superadmin_only.sql): nobody may call this.
-revoke execute on function public.admin_set_admin(uuid, boolean) from authenticated;
+grant execute on function public.admin_set_admin(uuid, boolean) to authenticated;
 
 drop function if exists public.admin_set_superadmin(uuid, boolean);
 

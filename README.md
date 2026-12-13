@@ -14,7 +14,7 @@ alongside [Tamagotchi Humor Study](https://github.com/venicevsc/tamagotchi-humor
 
 | Area | Read | Create | Update | Delete |
 | --- | :-: | :-: | :-: | :-: |
-| **Users** (`/users`): profiles, emails, activity | yes | | | |
+| **Users** (`/users`): profiles, emails, activity | yes | | give/remove admin and superadmin | |
 | **AI generated media**: captions (`/media`) | yes | yes | yes | yes |
 | **Images** (`/media/photos`): includes uploading and replacing files | yes | yes | yes | yes |
 | **Prompt chains** (`/data/prompt-chains`) | yes | | | |
@@ -51,8 +51,9 @@ are always current and never stored twice.
 
 ## Who gets in
 
-Only a **superadmin** (`profiles.is_superadmin = true`). The flag is set in the Supabase SQL editor and can
-never be changed through the app or its API.
+Only a **superadmin** (`profiles.is_superadmin = true`). A superadmin can give or remove superadmin and
+admin for other people on the Users page, never for themselves. **Admin** is a label: it does not open the
+panel.
 
 ## Security
 
@@ -64,15 +65,14 @@ Every route is behind Google login **and** `is_superadmin`, checked in three pla
    superadmin, so even a request made directly with the public anon key can't read or change anything
    it shouldn't. No service-role key is used anywhere.
 
-A trigger on `profiles` stops anyone from changing `is_superadmin` through the API.
+A trigger on `profiles` stops anyone but a superadmin from changing roles, and nobody can change their own.
 
 ## Won't you be locked out?
 
 Yes, if the flags could only be set from inside the admin area. The way out is that the project owner
 already has access that doesn't go through the app: the Supabase dashboard. The SQL Editor runs as the
 `postgres` role, which bypasses RLS and the trigger, so the superadmin is granted by hand there (the last
-statement in `supabase/admin.sql`, which can be run again with another email to add a superadmin). Nobody
-can change anyone's access from the app.
+statement in `supabase/admin.sql`). After that, superadmins can add others from the Users page.
 
 ## Setup
 
@@ -82,7 +82,8 @@ Run these in the Supabase SQL Editor, in order, after the caption app's own SQL:
 2. `supabase/admin_data.sql`: the data tables, views, RLS and storage rules.
 3. `supabase/admin_data_seed.sql`: starter data (providers, models, prompt chains, terms, examples).
 
-If the database was set up before the panel became superadmin-only, also run `supabase/superadmin_only.sql`.
+If the database was set up before the panel became superadmin-only, also run `supabase/superadmin_only.sql`. For the role buttons on the Users page, run
+`supabase/role_buttons.sql` after that.
 
 Then:
 

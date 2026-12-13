@@ -1,21 +1,22 @@
 import { displayName, fetchAll, formatDate, requireAdmin } from "@/lib/admin";
 import type { Generation, Like, Profile, Vote } from "@/lib/stats";
+import { setAdmin, setSuperadmin } from "./actions";
 
 type AuthUser = { id: string; email: string | null; created_at: string; last_sign_in_at: string | null };
 
 export default async function UsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; sort?: string; role?: string }>;
+  searchParams: Promise<{ q?: string; sort?: string; role?: string; error?: string; done?: string }>;
 }) {
   const { supabase, user } = await requireAdmin();
-  const { q = "", sort = "recent", role = "" } = await searchParams;
+  const { q = "", sort = "recent", role = "", error: actionError, done } = await searchParams;
 
   const [profiles, { data: authUsers, error }, votes, likes, generations] = await Promise.all([
     fetchAll<Profile & { hometown: string | null }>(
       supabase,
       "profiles",
-      "id, first_name, last_name, avatar_url, hometown, is_superadmin, created_at",
+      "id, first_name, last_name, avatar_url, hometown, is_superadmin, is_admin, created_at",
     ),
     supabase.rpc("admin_list_users"),
     fetchAll<Pick<Vote, "id" | "user_id" | "vote">>(supabase, "caption_votes", "id, user_id, vote"),
@@ -48,6 +49,7 @@ export default async function UsersPage({
       chatRuns: chatRuns.get(p.id) ?? 0,
     }))
     .filter((r) => role !== "superadmin" || r.is_superadmin)
+    .filter((r) => role !== "admin" || r.is_admin)
     .filter((r) => !needle || `${displayName(r, "")} ${r.email ?? ""} ${r.hometown ?? ""}`.toLowerCase().includes(needle))
     .sort((a, b) => {
       if (sort === "active") return b.up + b.down + b.photoRuns + b.chatRuns - (a.up + a.down + a.photoRuns + a.chatRuns);
@@ -67,8 +69,11 @@ export default async function UsersPage({
         </span>
       </div>
 
+      {actionError && <p className="notice error" role="alert">{actionError}</p>}
+      {done && <p className="notice" role="status">{done}</p>}
       <p className="notice" role="note">
-        Only superadmins can open this panel. Superadmin is granted in the database, never from the app.
+        Only <strong>superadmins</strong> can open this panel, so use <strong>Make superadmin</strong> to give
+        someone access. Admin is a label and does not open the panel. You can&apos;t change your own roles.
       </p>
 
       {error && <p className="notice error">Couldn&apos;t load emails: {error.message}</p>}
@@ -78,6 +83,7 @@ export default async function UsersPage({
         <select name="role" defaultValue={role}>
           <option value="">Everyone</option>
           <option value="superadmin">Superadmins only</option>
+          <option value="admin">Admins only</option>
         </select>
         <select name="sort" defaultValue={sort}>
           <option value="recent">Last sign-in</option>
@@ -142,8 +148,38 @@ export default async function UsersPage({
                 </td>
                 <td className="small muted">{formatDate(r.created_at)}</td>
                 <td className="small muted">{formatDate(r.lastSignIn)}</td>
-                <td className="small muted">
-                  {r.id === user.id ? "You" : r.is_superadmin ? "Superadmin" : "No access"}
+                <td>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
+                    {r.is_admin && !r.is_superadmin && <span className="pill">admin</span>}
+                    {r.id === user.id ? (
+                      <span className="small muted">You</span>
+                    ) : (
+                      <>
+                        {!r.is_superadmin && (
+                          <form action={setAdmin}>
+                            <input type="hidden" name="user_id" value={r.id} />
+                            <input type="hidden" name="value" value={String(!r.is_admin)} />
+                            <button type="submit" className="button" style={{ padding: "4px 10px", fontSize: 13, whiteSpace: "nowrap" }}>
+                              {r.is_admin ? "Remove admin" : "Make admin"}
+                            </button>
+                          </form>
+                        )}
+                        {/* Full panel access, so it takes a second click to confirm. */}
+                        <details>
+                          <summary className="button" style={{ padding: "4px 10px", fontSize: 13, whiteSpace: "nowrap", cursor: "pointer", listStyle: "none" }}>
+                            {r.is_superadmin ? "Remove superadmin" : "Make superadmin"}
+                          </summary>
+                          <form action={setSuperadmin} style={{ marginTop: 6 }}>
+                            <input type="hidden" name="user_id" value={r.id} />
+                            <input type="hidden" name="value" value={String(!r.is_superadmin)} />
+                            <button type="submit" className="button danger" style={{ padding: "4px 10px", fontSize: 13, whiteSpace: "nowrap" }}>
+                              {r.is_superadmin ? "Yes, remove access" : "Yes, give full access"}
+                            </button>
+                          </form>
+                        </details>
+                      </>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

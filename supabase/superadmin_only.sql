@@ -17,6 +17,3 @@ $$;
 
 revoke all on function public.has_admin_access() from public, anon;
 grant execute on function public.has_admin_access() to authenticated;
-
--- The regular admin role is retired, so nothing should be able to hand it out.
-revoke execute on function public.admin_set_admin(uuid, boolean) from authenticated;
