@@ -14,7 +14,7 @@ alongside [Tamagotchi Humor Study](https://github.com/venicevsc/tamagotchi-humor
 
 | Area | Read | Create | Update | Delete |
 | --- | :-: | :-: | :-: | :-: |
-| **Users** (`/users`): profiles, emails, activity | yes | | grant/remove admin (superadmin only) | |
+| **Users** (`/users`): profiles, emails, activity | yes | | | |
 | **AI generated media**: captions (`/media`) | yes | yes | yes | yes |
 | **Images** (`/media/photos`): includes uploading and replacing files | yes | yes | yes | yes |
 | **Prompt chains** (`/data/prompt-chains`) | yes | | | |
@@ -44,51 +44,49 @@ are always current and never stored twice.
 - **LLM models**: the caption and chat routes try the *active* Google models in *fallback order*
   (`active_llm_models()`); the built-in list is only used if that lookup fails.
 - **Allowed signup domains** and **whitelisted emails**: enforced at sign-in (`my_signup_allowed()`).
-  While both are empty anyone can sign in; once either has an entry, only matching emails can, and admins
-  always can.
+  While both are empty anyone can sign in; once either has an entry, only matching emails can, and
+  superadmins always can.
 - Prompt chains, steps, mix, terms and generation examples are reference data for now: they mirror the
   prompts the app uses, but the app doesn't read them yet.
 
-## Roles
+## Who gets in
 
-| Role | Where it's set | Can |
-| --- | --- | --- |
-| **superadmin** (`profiles.is_superadmin`) | Supabase SQL editor only, never the API | Everything an admin can, plus grant or remove admin |
-| **admin** (`profiles.is_admin`) | Users page, by the superadmin | Everything in the admin panel except changing roles |
+Only a **superadmin** (`profiles.is_superadmin = true`). The flag is set in the Supabase SQL editor and can
+never be changed through the app or its API.
 
 ## Security
 
-Every route is behind Google login **and** `is_admin` or `is_superadmin`, checked in three places:
+Every route is behind Google login **and** `is_superadmin`, checked in three places:
 
-1. `proxy.ts` redirects signed-out users to `/login` and everyone else without access to `/denied`.
-2. `requireAdmin()` in `lib/admin.ts` runs in the admin layout, every page and every server action;
-   `requireSuperadmin()` guards role changes.
-3. Row-level security (`supabase/admin.sql`, `supabase/admin_data.sql`): admin policies use
-   `public.has_admin_access()`, so even a request made directly with the public anon key can't read or
-   change anything it shouldn't. No service-role key is used anywhere.
+1. `proxy.ts` redirects signed-out users to `/login` and everyone else to `/denied`.
+2. `requireAdmin()` in `lib/admin.ts` runs in the admin layout, every page and every server action.
+3. Row-level security: admin policies use `public.has_admin_access()`, which is true only for a
+   superadmin, so even a request made directly with the public anon key can't read or change anything
+   it shouldn't. No service-role key is used anywhere.
 
-A trigger on `profiles` stops anyone from changing `is_superadmin` through the API, and stops anyone but
-the superadmin from changing `is_admin` (never their own).
+A trigger on `profiles` stops anyone from changing `is_superadmin` through the API.
 
 ## Won't you be locked out?
 
 Yes, if the flags could only be set from inside the admin area. The way out is that the project owner
 already has access that doesn't go through the app: the Supabase dashboard. The SQL Editor runs as the
 `postgres` role, which bypasses RLS and the trigger, so the superadmin is granted by hand there (the last
-statement in `supabase/admin.sql`). After that the superadmin can make other users admins from the Users
-page (through `admin_set_admin()`), and nobody can change their own access from the app.
+statement in `supabase/admin.sql`, which can be run again with another email to add a superadmin). Nobody
+can change anyone's access from the app.
 
 ## Setup
 
 Run these in the Supabase SQL Editor, in order, after the caption app's own SQL:
 
 1. `supabase/admin.sql`: the superadmin flag, trigger and first admin policies.
-2. `supabase/admin_data.sql`: two-tier roles, the data tables, views, RLS and storage rules.
+2. `supabase/admin_data.sql`: the data tables, views, RLS and storage rules.
 3. `supabase/admin_data_seed.sql`: starter data (providers, models, prompt chains, terms, examples).
+
+If the database was set up before the panel became superadmin-only, also run `supabase/superadmin_only.sql`.
 
 Then:
 
 4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel.
 5. Add `https://<admin-domain>/auth/callback` to Supabase → Authentication → URL Configuration → Redirect URLs.
 
-Don't re-run `admin.sql` after `admin_data.sql`: it recreates the older single-tier functions and policies.
+Don't re-run the whole of `admin.sql` after `admin_data.sql`: it recreates older functions and policies.

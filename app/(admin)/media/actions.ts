@@ -173,9 +173,12 @@ export async function createUploadedPhoto(path: string, altText: string) {
   const { data, error } = await supabase
     .from("photos")
     .insert({ image_url, alt_text, user_id: user.id })
-    .select("id")
+    .select("id, alt_text")
     .single();
   if (error) return { ok: false as const, error: error.message };
+  if (alt_text && data.alt_text !== alt_text) {
+    return { ok: false as const, error: "The photo uploaded, but its description wasn't saved. Add it on the photo's page." };
+  }
 
   revalidatePath("/media/photos");
   return { ok: true as const, id: data.id as number };

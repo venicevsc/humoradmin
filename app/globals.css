@@ -700,3 +700,11 @@ textarea:focus {
     display: none;
   }
 }
+
+/* A saved value the live app does not use yet. */
+.pill.warn {
+  border: 1px solid #b45309;
+  background: #fef3c7;
+  color: #78350f;
+  font-weight: 700;
+}

@@ -19,7 +19,7 @@ security definer
 set search_path = ''
 as $$
   select coalesce(
-    (select is_admin or is_superadmin from public.profiles where id = auth.uid()),
+    (select is_superadmin from public.profiles where id = auth.uid()),
     false
   );
 $$;
@@ -93,7 +93,8 @@ end;
 $$;
 
 revoke all on function public.admin_set_admin(uuid, boolean) from public, anon;
-grant execute on function public.admin_set_admin(uuid, boolean) to authenticated;
+-- Regular admins are retired (see superadmin_only.sql): nobody may call this.
+revoke execute on function public.admin_set_admin(uuid, boolean) from authenticated;
 
 drop function if exists public.admin_set_superadmin(uuid, boolean);
 

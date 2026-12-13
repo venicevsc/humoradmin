@@ -54,6 +54,8 @@ export type Filter = {
 export type Group = "Prompt chains" | "AI setup" | "Activity" | "Sign-in rules";
 
 export type Resource = {
+  /** Set when saving here does not change what the live caption app does. */
+  notLive?: boolean;
   slug: string;
   table: string;
   title: string;
@@ -194,12 +196,13 @@ export const RESOURCES: Resource[] = [
   },
   {
     slug: "prompt-chain-mix",
+    notLive: true,
     table: "humor_flavor_mix",
     title: "Prompt chain mix",
     singular: "mix entry",
     group: "Prompt chains",
     blurb: "How many captions each prompt chain writes per request.",
-    note: "You can update the caption count. The live app still asks for 3 captions per photo and 1 per chat reply, so this records the intended mix without changing generation yet.",
+    note: "Saved, not live: the caption app still writes 3 captions per photo and 1 per chat reply. Changing a number here records the intended mix but does not change what users get.",
     can: { create: false, update: true, delete: false },
     select: "*, humor_flavors(slug, description)",
     order: { column: "humor_flavor_id", ascending: true },

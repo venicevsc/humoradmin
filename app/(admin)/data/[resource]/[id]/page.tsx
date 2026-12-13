@@ -59,7 +59,7 @@ export default async function ResourceDetailPage({
 
       {resource.note && (
         <p className="notice" role="note">
-          {resource.note}
+          {resource.notLive && <span className="pill warn">Not live yet</span>} {resource.note}
         </p>
       )}
       <Flash error={error} saved={saved} />

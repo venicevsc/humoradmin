@@ -11,11 +11,11 @@ export default async function DeniedPage() {
     <main className="center">
       <div className="card narrow">
         <p className="eyebrow">403</p>
-        <h1>Not an admin</h1>
+        <h1>Superadmins only</h1>
         <p className="muted">
           You&apos;re signed in as <strong>{user?.email}</strong>, but this
-          account doesn&apos;t have admin access. Ask the superadmin to make
-          you an admin from the Users page.
+          account isn&apos;t a superadmin, so it can&apos;t open the admin area. The
+          project owner can grant that in the database.
         </p>
         <SignOutButton className="button wide" />
       </div>

@@ -6,8 +6,8 @@ const ELSEWHERE = [
   {
     href: "/users",
     title: "Users",
-    blurb: "Everyone with a profile, their activity, and who has admin access.",
-    chips: ["Read", "Grant or remove admin (superadmin only)"],
+    blurb: "Everyone with a profile, their activity, and who can open this panel.",
+    chips: ["Read"],
   },
   {
     href: "/media",
@@ -56,6 +56,11 @@ export default async function DataHubPage() {
                   <span className="pill">{counts.get(r.slug)?.toLocaleString()}</span>
                 </div>
                 <p className="small muted">{r.blurb}</p>
+                {r.notLive && (
+                  <p>
+                    <span className="pill warn">Not live yet</span>
+                  </p>
+                )}
                 <div className="chips">
                   {capabilities(r).map((c) => (
                     <span key={c} className="pill">

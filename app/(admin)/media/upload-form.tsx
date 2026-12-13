@@ -12,7 +12,6 @@ import { createUploadedPhoto, replacePhotoImage } from "./actions";
 export default function UploadForm({ userId, photoId }: { userId: string; photoId?: number }) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
-  const [alt, setAlt] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -21,6 +20,9 @@ export default function UploadForm({ userId, photoId }: { userId: string; photoI
     event.preventDefault();
     if (!file || busy) return;
     const form = event.currentTarget;
+    // Read what is actually in the box when Upload is pressed (typing, pasting,
+    // dictation and autofill all count).
+    const description = String(new FormData(form).get("alt_text") ?? "").trim();
     setBusy(true);
     setError(null);
     setDone(false);
@@ -35,12 +37,11 @@ export default function UploadForm({ userId, photoId }: { userId: string; photoI
 
       const result = photoId
         ? await replacePhotoImage(photoId, path)
-        : await createUploadedPhoto(path, alt);
+        : await createUploadedPhoto(path, description);
       if (!result.ok) throw new Error(result.error);
 
       form.reset();
       setFile(null);
-      setAlt("");
       if ("id" in result) {
         router.push(`/media/photo/${result.id}?saved=1`);
       } else {
@@ -66,11 +67,11 @@ export default function UploadForm({ userId, photoId }: { userId: string; photoI
       />
       {!photoId && (
         <input
-          placeholder="Description (alt text)"
+          name="alt_text"
+          aria-label="Description for this upload (saved as alt text)"
+          placeholder="Description (saved as alt text)"
           maxLength={200}
-          value={alt}
           disabled={busy}
-          onChange={(e) => setAlt(e.target.value)}
           style={{ flex: 1, minWidth: 160 }}
         />
       )}
